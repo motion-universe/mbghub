@@ -2,12 +2,10 @@ import { createClient } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
-    // Check for Cron Secret if configured
+    // Fail closed: without a configured secret the endpoint must not run.
+    const cronSecret = process.env.CRON_SECRET;
     const authHeader = request.headers.get("authorization");
-    if (
-        process.env.CRON_SECRET &&
-        authHeader !== `Bearer ${process.env.CRON_SECRET}`
-    ) {
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
         return new NextResponse("Unauthorized", { status: 401 });
     }
 

@@ -4,6 +4,19 @@ import { createServerClient } from "@/lib/supabase/server"
 export async function POST(request: Request) {
   try {
     const supabase = await createServerClient()
+
+    // Require an authenticated user with an operations role.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single()
+    if (!profile || !["admin", "organization", "branch"].includes(profile.role)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
     const { branchId, productIds, neededBy, limit = 10 } = await request.json()
 
     if (!branchId || !productIds || productIds.length === 0) {
